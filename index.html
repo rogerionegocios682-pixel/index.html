@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cardápio Digital & Pedidos via WhatsApp</title>
+    <style>
+        /* Variáveis CSS Dinâmicas que serão controladas pelo script de Paleta de Cores */
+        :root {
+            --primary: #EA1D2C;
+            --primary-hover: #C81522;
+            --primary-light: #FCE8E9;
+            --bg-light: #F8F9FA;
+            --text-dark: #2B2B2B;
+            --text-muted: #7F8C8D;
+            --white: #FFFFFF;
+            --border-suave: #EFEFEF;
+            --success: #2ECC71;
+            --success-hover: #27AE60;
+            --shadow-light: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --shadow-sticky: 0 -2px 10px rgba(0, 0, 0, 0.08);
+            --radius-card: 12px;
+            --radius-pill: 24px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; scroll-behavior: smooth; }
+        body { background-color: var(--bg-light); color: var(--text-dark); display: flex; justify-content: center; -webkit-font-smoothing: antialiased; }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            background: var(--white);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            padding-bottom: 80px;
+        }
+
+        /* CABEÇALHO GERAL */
+        header.general-header {
+            padding: 24px 16px 16px 16px;
+            background: var(--white);
+            border-bottom: 1px solid var(--border-suave);
+        }
+        .restaurant-brand { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        
+        /* Container da Logomarca */
+        .logo-container {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: var(--bg-light);
+            border: 2px solid var(--border-suave);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: var(--shadow-light);
+        }
+        .logo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .logo-placeholder {
+            font-size: 2.5rem;
+        }
+
+        .restaurant-brand h1 { font-size: 1.5rem; font-weight: 800; color: var(--text-dark); letter-spacing: -0.5px; }
+        
+        .status-badge { 
+            font-size: 0.8rem; color: #2E7D32; background: #E8F5E9; font-weight: 600; 
+            margin-top: 2px; padding: 4px 12px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; gap: 6px; 
+        }
+
+        .nav-tabs { display: flex; margin-top: 20px; background: var(--bg-light); padding: 4px; border-radius: 10px; width: 100%; }
+        .tab-btn { flex: 1; background: none; border: none; padding: 12px; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); cursor: pointer; border-radius: 8px; transition: all 0.2s; }
+        .tab-btn.active { background: var(--white); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+
+        /* BARRA FIXA DE CATEGORIAS */
+        .sticky-category-nav {
+            position: sticky; top: 0; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); z-index: 100;
+            border-bottom: 1px solid var(--border-suave); padding: 12px 0; overflow-x: auto; white-space: nowrap; display: flex; gap: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); scrollbar-width: none;
+        }
+        .sticky-category-nav::-webkit-scrollbar { display: none; }
+        .category-nav-btn { background: var(--bg-light); color: var(--text-dark); border: 1px solid var(--border-suave); padding: 8px 18px; border-radius: var(--radius-pill); font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-left: 8px; transition: all 0.2s; }
+        .category-nav-btn.active { background: var(--primary); color: var(--white); border-color: var(--primary); }
+
+        /* CARDS DO CARDÁPIO */
+        .category-vertical-block { padding: 16px 16px 8px 16px; }
+        .category-title { font-size: 1.2rem; font-weight: 700; color: var(--text-dark); border-left: 4px solid var(--primary); padding-left: 8px; }
+        
+        .product-card { display: flex; background: var(--white); padding: 16px; border-radius: var(--radius-card); box-shadow: var(--shadow-light); margin-bottom: 12px; gap: 14px; align-items: center; border: 1px solid var(--border-suave); }
+        .product-info { flex: 1; }
+        .product-name { font-size: 0.95rem; font-weight: 600; color: var(--text-dark); }
+        .product-desc { font-size: 0.82rem; color: var(--text-muted); margin: 6px 0 10px 0; line-height: 1.4; }
+        .product-price { font-size: 1.05rem; font-weight: 700; color: var(--text-dark); display: block; margin-bottom: 8px; }
+        
+        /* CONTROLES DE QUANTIDADE */
+        .quantity-control { display: flex; align-items: center; gap: 12px; background: var(--bg-light); width: max-content; padding: 4px 8px; border-radius: var(--radius-pill); border: 1px solid #E0E0E0; }
+        .qty-btn { background: var(--white); border: 1px solid #D0D0D0; width: 28px; height: 28px; border-radius: 50%; font-size: 1rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .qty-number { font-size: 0.9rem; font-weight: 700; min-width: 16px; text-align: center; }
+
+        .product-img-box { width: 85px; height: 85px; background-color: var(--bg-light); border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--border-suave); }
+
+        /* BARRA FIXA DO CARRINHO */
+        .fixed-cart-bar { position: fixed; bottom: 0; width: 100%; max-width: 480px; background: var(--white); padding: 12px 16px; box-shadow: var(--shadow-sticky); z-index: 200; border-top: 1px solid var(--border-suave); }
+        .btn-view-cart { background: var(--primary); color: var(--white); border: none; width: 100%; padding: 14px; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
+        .btn-view-cart:hover { background: var(--primary-hover); }
+        
+        /* TELA DO CARRINHO */
+        .cart-overlay-view { padding: 20px; }
+        .cart-item-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-suave); font-size: 0.9rem; }
+        .cart-totals { margin: 20px 0; padding-top: 12px; border-top: 2px dashed var(--border-suave); }
+        .total-line { display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 700; color: var(--text-dark); }
+
+        /* FORMULÁRIOS */
+        .card-panel { background: var(--white); padding: 20px; border-radius: var(--radius-card); box-shadow: var(--shadow-light); margin-bottom: 16px; border: 1px solid var(--border-suave); }
+        .card-panel h2 { font-size: 1.1rem; margin-bottom: 16px; font-weight: 700; border-left: 4px solid var(--primary); padding-left: 8px; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; color: var(--text-dark); text-transform: uppercase; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 0.9rem; background: var(--white); }
+
+        .color-preview-box { display: flex; gap: 10px; margin-top: 8px; align-items: center; }
+        .color-dot { width: 36px; height: 36px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.2); cursor: pointer; }
+
+        /* BOTÕES GERAIS */
+        .btn { width: 100%; padding: 14px; font-size: 0.95rem; font-weight: 600; border-radius: 8px; cursor: pointer; border: none; text-align: center; display: block; transition: all 0.2s; }
+        .btn-success { background: var(--success); color: var(--white); font-weight: 700; }
+        .btn-success:active { background: var(--success-hover); }
+        .btn-secondary { background: #7F8C8D; color: var(--white); margin-top: 8px; }
+        .btn-primary { background: var(--primary); color: var(--white); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-danger { background: #E74C3C; color: var(--white); padding: 6px 10px; font-size: 0.75rem; border-radius: 6px; border: none; cursor: pointer; }
+        .btn-edit { background: #F1C40F; color: #2C3E50; padding: 6px 10px; font-size: 0.75rem; border-radius: 6px; border: none; cursor: pointer; }
+
+        /* ADMIN */
+        .admin-header-fixed { position: sticky; top: 0; background: var(--white); border-bottom: 1px solid var(--border-suave); padding: 16px; display: flex; justify-content: space-between; align-items: center; z-index: 110; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .admin-layout { display: flex; flex-direction: column; background: var(--bg-light); min-height: calc(100vh - 140px); }
+        .admin-sidebar { background: #1A1A1A; padding: 8px; display: flex; justify-content: space-around; }
+        .sidebar-link { color: #A0A0A0; background: none; border: none; padding: 10px 14px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border-radius: 6px; }
+        .sidebar-link.active { background: var(--primary); color: var(--white); }
+        .admin-content { flex: 1; padding: 16px; }
+        .admin-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: white; }
+        .admin-table th, .admin-table td { padding: 12px 8px; border-bottom: 1px solid var(--border-suave); text-align: left; }
+        .empty-state { text-align: center; color: var(--text-muted); padding: 40px 16px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <header id="app-general-header" class="general-header">
+            <div class="restaurant-brand">
+                <div class="logo-container" id="client-logo-box">
+                    <span class="logo-placeholder" id="client-logo-placeholder">🏪</span>
+                </div>
+                <h1 id="brand-name-display">Bistrô & Cia</h1>
+                <div class="status-badge">● Aceitando Pedidos</div>
+            </div>
+            <div class="nav-tabs">
+                <button class="tab-btn active" id="btn-tab-client" onclick="switchView('client')">📱 Cardápio</button>
+                <button class="tab-btn" id="btn-tab-admin" onclick="switchView('admin')">⚙️ Painel Admin</button>
+            </div>
+        </header>
+
+        <nav id="app-category-sticky-nav" class="sticky-category-nav"></nav>
+
+        <div id="app-admin-header" class="admin-header-fixed" style="display: none;">
+            <div><strong>Painel Administrativo</strong></div>
+            <button style="background:#333; color:white; padding:6px 12px; border-radius:6px; border:none;" onclick="handleLogout()">Sair ➔</button>
+        </div>
+
+        <main id="app-main-content">
+            
+            <section id="client-view" class="view-section">
+                <div id="categories-container"></div>
+            </section>
+
+            <section id="cart-view" class="view-section" style="display: none;">
+                <div class="cart-overlay-view">
+                    <div class="card-panel">
+                        <h2>Seu Carrinho</h2>
+                        <div id="cart-items-list"></div>
+                        <div class="cart-totals">
+                            <div class="total-line">
+                                <span>Total do Pedido:</span>
+                                <span id="cart-total-value">R$ 0,00</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-secondary" onclick="switchView('client')">← Continuar Comprando</button>
+                    </div>
+
+                    <div class="card-panel">
+                        <h2>Informações para Entrega</h2>
+                        <form onsubmit="checkoutPedido(event)">
+                            <div class="form-group">
+                                <label>Seu Nome *</label>
+                                <input type="text" id="orderName" required placeholder="Ex: Maria Silva">
+                            </div>
+                            <div class="form-group">
+                                <label>Endereço de Entrega *</label>
+                                <input type="text" id="orderAddress" required placeholder="Rua, Número e Bairro">
+                            </div>
+                            <div class="form-group">
+                                <label>Ponto de Referência *</label>
+                                <input type="text" id="orderRef" required placeholder="Ex: Próximo à Escola">
+                            </div>
+                            <div class="form-group">
+                                <label>Forma de Pagamento *</label>
+                                <select id="orderPayment" required>
+                                    <option value="Dinheiro">Dinheiro</option>
+                                    <option value="Cartão de Crédito/Débito">Cartão de Crédito/Débito</option>
+                                    <option value="Pix">Pix</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-success">Confirmar e Enviar via WhatsApp 🚀</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section id="admin-login-view" class="view-section" style="display: none; padding: 20px;">
+                <div class="card-panel">
+                    <h2>Acesso Restrito</h2>
+                    <form onsubmit="handleLogin(event)">
+                        <div class="form-group"><label>E-mail</label><input type="email" id="loginEmail" required></div>
+                        <div class="form-group"><label>Senha</label><input type="password" id="loginPassword" required></div>
+                        <button type="submit" class="btn btn-primary">Entrar</button>
+                    </form>
+                </div>
+            </section>
+
+            <section id="admin-dashboard-view" class="view-section" style="display: none;">
+                <div class="admin-layout">
+                    <nav class="admin-sidebar">
+                        <button class="sidebar-link active" id="l-cat" onclick="switchAdminSub('categories')">📁 Categorias</button>
+                        <button class="sidebar-link" id="l-item" onclick="switchAdminSub('items')">🍔 Itens</button>
+                        <button class="sidebar-link" id="l-config" onclick="switchAdminSub('config')">⚙️ Ajustes / Identidade</button>
+                    </nav>
+
+                    <div class="admin-content">
+                        <div id="sub-cat" class="admin-sub">
+                            <div class="card-panel">
+                                <h2>Gerenciar Categorias</h2>
+                                <form onsubmit="saveCategory(event)">
+                                    <input type="hidden" id="catId">
+                                    <div class="form-group"><label>Nome</label><input type="text" id="catName" required></div>
+                                    <div class="form-group"><label>Ordem</label><input type="number" id="catOrder" required min="1"></div>
+                                    <button type="submit" class="btn btn-primary">Salvar Categoria</button>
+                                </form>
+                            </div>
+                            <div class="card-panel">
+                                <h2>Lista de Categorias</h2>
+                                <div id="admin-cat-list"></div>
+                            </div>
+                        </div>
+
+                        <div id="sub-item" class="admin-sub" style="display:none;">
+                            <div class="card-panel">
+                                <h2>Gerenciar Itens</h2>
+                                <form onsubmit="saveItem(event)">
+                                    <input type="hidden" id="itemId">
+                                    <div class="form-group"><label>Nome *</label><input type="text" id="itemName" required></div>
+                                    <div class="form-group"><label>Preço *</label><input type="number" id="itemPrice" step="0.01" required></div>
+                                    <div class="form-group"><label>Categoria *</label><select id="itemCategory" required></select></div>
+                                    <div class="form-group"><label>Descrição</label><input type="text" id="itemDesc"></div>
+                                    <button type="submit" class="btn btn-primary">Salvar Item</button>
+                                </form>
+                            </div>
+                            <div class="card-panel" style="overflow-x:auto;">
+                                <table class="admin-table">
+                                    <thead><tr><th>Nome</th><th>Preço</th><th>Ações</th></tr></thead>
+                                    <tbody id="admin-item-rows"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="sub-config" class="admin-sub" style="display:none;">
+                            <div class="card-panel">
+                                <h2>Identidade Visual do Estabelecimento</h2>
+                                
+                                <div class="form-group">
+                                    <label>Nome do Estabelecimento</label>
+                                    <input type="text" id="adminBrandNameInput" value="Bistrô & Cia" placeholder="Ex: Hamburgueria do Chefe">
+                                </div>
+
+                                <div class="form-group" style="margin-top: 15px;">
+                                    <label>Carregar Logomarca (PNG ou JPG)</label>
+                                    <input type="file" id="adminLogoInput" accept="image/*" onchange="uploadLogoMarca(this)">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Cor Predominante do Cardápio</label>
+                                    <input type="color" id="adminPrimaryColor" value="#EA1D2C" onchange="alterarCorEstrutura(this.value)">
+                                    <div class="color-preview-box">
+                                        <small style="color: var(--text-muted)">Sugestões de paleta:</small>
+                                        <div class="color-dot" style="background: #EA1D2C;" onclick="alterarCorEstrutura('#EA1D2C')"></div>
+                                        <div class="color-dot" style="background: #FF9800;" onclick="alterarCorEstrutura('#FF9800')"></div>
+                                        <div class="color-dot" style="background: #2E7D32;" onclick="alterarCorEstrutura('#2E7D32')"></div>
+                                        <div class="color-dot" style="background: #1A237E;" onclick="alterarCorEstrutura('#1A237E')"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card-panel">
+                                <h2>Configuração de Recebimento</h2>
+                                <div class="form-group">
+                                    <label>Número do WhatsApp (Apenas números com DDD)</label>
+                                    <input type="text" id="configWhatsapp" placeholder="Ex: 5511999999999" value="5511999999999">
+                                </div>
+                                <button class="btn btn-success" onclick="saveConfig()">Salvar Configurações 💾</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <div id="app-fixed-cart" class="fixed-cart-bar" style="display: none;">
+            <button class="btn-view-cart" onclick="switchView('cart')">
+                <span>🛒 Ver Meu Pedido (<span id="cart-badge-qty">0</span>)</span>
+                <span id="cart-badge-total">R$ 0,00</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Configurações globais em memória
+        let appConfig = { 
+            name: "Bistrô & Cia",
+            whatsapp: "5511999999999",
+            logoUrl: "",
+            primaryColor: "#EA1D2C"
+        };
+        
+        let isAuthenticated = false;
+        let carrinho = {}; 
+
+        let categories = [
+            { id: 1, name: "Hambúrgueres", order: 1 },
+            { id: 2, name: "Bebidas", order: 2 }
+        ];
+        
+        let menuItems = [
+            { id: 101, name: "X-Burger Especial", price: 28.50, category: "Hambúrgueres", desc: "Artesanal 150g, muito queijo e molho da casa." },
+            { id: 102, name: "Batata Frita Tradicional", price: 16.00, category: "Hambúrgueres", desc: "Crocante por fora e macia por dentro." },
+            { id: 103, name: "Suco Natural de Laranja", price: 9.00, category: "Bebidas", desc: "Copão de 500ml extraído na hora." }
+        ];
+
+        // Processa o upload da Logomarca lendo o arquivo localmente
+        function uploadLogoMarca(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    appConfig.logoUrl = e.target.result;
+                    const logoBox = document.getElementById('client-logo-box');
+                    logoBox.innerHTML = `<img src="${appConfig.logoUrl}" alt="Logo">`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Altera dinamicamente as variáveis de paleta de cores
+        function alterarCorEstrutura(hexColor) {
+            appConfig.primaryColor = hexColor;
+            document.getElementById('adminPrimaryColor').value = hexColor;
+            
+            const hoverColor = ajustarBrilhoHex(hexColor, -20);
+            const lightColor = hexColor + "1A"; 
+
+            document.documentElement.style.setProperty('--primary', hexColor);
+            document.documentElement.style.setProperty('--primary-hover', hoverColor);
+            document.documentElement.style.setProperty('--primary-light', lightColor);
+        }
+
+        function ajustarBrilhoHex(hex, percent) {
+            let num = parseInt(hex.replace("#",""), 16),
+            amt = Math.round(2.55 * percent),
+            R = (num >> 16) + amt,
+            G = (num >> 8 & 0x00FF) + amt,
+            B = (num & 0x0000FF) + amt;
+            return "#" + (0x1000000 + (R<255?R<0?0:R:255)*0x10000 + (G<255?G<0?0:G:255)*0x100 + (B<255?B<0?0:B:255)).toString(16).slice(1);
+        }
+
+        // Salvar configurações gerais (Nome, WhatsApp, etc)
+        function saveConfig() {
+            let num = document.getElementById('configWhatsapp').value.trim();
+            let novoNome = document.getElementById('adminBrandNameInput').value.trim();
+
+            if(novoNome.length < 2) { alert("Insira um nome válido para o estabelecimento!"); return; }
+            if(num.length < 10) { alert("Insira um número válido com DDD!"); return; }
+            
+            appConfig.whatsapp = num;
+            appConfig.name = novoNome;
+            document.getElementById('brand-name-display').innerText = novoNome;
+            document.title = `${novoNome} - Cardápio & Pedidos`;
+
+            alert("Configurações updated com sucesso! 💾");
+        }
+
+        // Controle de visões SPA
+        function switchView(view) {
+            document.querySelectorAll('.view-section').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('app-category-sticky-nav').style.display = 'none';
+            document.getElementById('app-fixed-cart').style.display = 'none';
+            document.getElementById('app-admin-header').style.display = 'none';
+            document.getElementById('app-general-header').style.display = 'block';
+
+            if (view === 'client') {
+                document.getElementById('client-view').style.display = 'block';
+                document.getElementById('app-category-sticky-nav').style.display = 'flex';
+                document.getElementById('btn-tab-client').classList.add('active');
+                if (getTotalItensCarrinho() > 0) document.getElementById('app-fixed-cart').style.display = 'block';
+                renderClientMenu();
+            } else if (view === 'cart') {
+                document.getElementById('cart-view').style.display = 'block';
+                renderCartScreen();
+            } else if (view === 'admin') {
+                if (isAuthenticated) {
+                    document.getElementById('app-general-header').style.display = 'none';
+                    document.getElementById('app-admin-header').style.display = 'flex';
+                    document.getElementById('admin-dashboard-view').style.display = 'block';
+                    document.getElementById('adminBrandNameInput').value = appConfig.name;
+                    switchAdminSub('categories');
+                } else {
+                    document.getElementById('admin-login-view').style.display = 'block';
+                    document.getElementById('btn-tab-admin').classList.add('active');
+                }
+            }
+        }
+
+        function switchAdminSub(sub) {
+            document.querySelectorAll('.admin-sub').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
+            if (sub === 'categories') {
+                document.getElementById('sub-cat').style.display = 'block';
+                document.getElementById('l-cat').classList.add('active');
+                renderAdminCategories();
+            } else if (sub === 'items') {
+                document.getElementById('sub-item').style.display = 'block';
+                document.getElementById('l-item').classList.add('active');
+                renderAdminItems();
+            } else if (sub === 'config') {
+                document.getElementById('sub-config').style.display = 'block';
+                document.getElementById('l-config').classList.add('active');
+            }
+        }
+
+        function alterarQuantidade(itemId, delta) {
+            let item = menuItems.find(i => i.id === itemId);
+            if (!item) return;
+
+            let qtdAtual = carrinho[itemId] || 0;
+            let novaQtd = qtdAtual + delta;
+
+            if (novaQtd <= 0) { delete carrinho[itemId]; } else { carrinho[itemId] = novaQtd; }
+
+            let inputQty = document.getElementById(`qty-val-${itemId}`);
+            if (inputQty) inputQty.innerText = carrinho[itemId] || 0;
+
+            atualizarBarraFixaCarrinho();
+        }
+
+        function getTotalItensCarrinho() { return Object.values(carrinho).reduce((a, b) => a + b, 0); }
+        function getValorTotalCarrinho() {
+            let total = 0;
+            for (let id in carrinho) {
+                let item = menuItems.find(i => i.id == id);
+                if (item) total += item.price * carrinho[id];
+            }
+            return total;
+        }
+
+        function atualizarBarraFixaCarrinho() {
+            let totalItens = getTotalItensCarrinho();
+            let fixedBar = document.getElementById('app-fixed-cart');
+            
+            if (totalItens > 0 && document.getElementById('client-view').style.display !== 'none') {
+                fixedBar.style.display = 'block';
+                document.getElementById('cart-badge-qty').innerText = totalItens;
+                document.getElementById('cart-badge-total').innerText = `R$ ${getValorTotalCarrinho().toFixed(2).replace('.', ',')}`;
+            } else {
+                fixedBar.style.display = 'none';
+            }
+        }
+
+        function renderClientMenu() {
+            const container = document.getElementById('categories-container');
+            const stickyNav = document.getElementById('app-category-sticky-nav');
+            container.innerHTML = '';
+            stickyNav.innerHTML = '';
+
+            let sortedCategories = [...categories].sort((a, b) => a.order - b.order);
+
+            sortedCategories.forEach(cat => {
+                let items = menuItems.filter(i => i.category === cat.name);
+                if (items.length > 0) {
+                    let blockId = `cat-block-${cat.id}`;
+                    stickyNav.innerHTML += `<button class="category-nav-btn" id="nav-btn-${cat.id}" onclick="document.getElementById('${blockId}').scrollIntoView(); setActiveNavBtn(this);">${cat.name}</button>`;
+
+                    let block = document.createElement('div');
+                    block.className = 'category-vertical-block';
+                    block.id = blockId;
+                    block.innerHTML = `<h2 class="category-title" style="margin-bottom:12px;">${cat.name}</h2>`;
+
+                    items.forEach(item => {
+                        let qtd = carrinho[item.id] || 0;
+                        block.innerHTML += `
+                            <div class="product-card">
+                                <div class="product-info">
+                                    <h3 class="product-name">${item.name}</h3>
+                                    <p class="product-desc">${item.desc || ''}</p>
+                                    <span class="product-price">R$ ${item.price.toFixed(2).replace('.', ',')}</span>
+                                    <div class="quantity-control">
+                                        <button class="qty-btn" onclick="alterarQuantidade(${item.id}, -1)">-</button>
+                                        <span class="qty-number" id="qty-val-${item.id}">${qtd}</span>
+                                        <button class="qty-btn" onclick="alterarQuantidade(${item.id}, 1)">+</button>
+                                    </div>
+                                </div>
+                                <div class="product-img-box"><span style="font-size:2rem;">🍔</span></div>
+                            </div>
+                        `;
+                    });
+                    container.appendChild(block);
+                }
+            });
+            
+            const primeiroBotao = stickyNav.querySelector('.category-nav-btn');
+            if (primeiroBotao) primeiroBotao.classList.add('active');
+        }
+
+        function setActiveNavBtn(btn) {
+            document.querySelectorAll('.category-nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function renderCartScreen() {
+            let list = document.getElementById('cart-items-list');
+            list.innerHTML = '';
+            
+            if (Object.keys(carrinho).length === 0) {
+                list.innerHTML = '<p class="empty-state">Seu carrinho está vazio.</p>';
+                document.getElementById('cart-total-value').innerText = "R$ 0,00";
+                return;
+            }
+
+            for (let id in carrinho) {
+                let item = menuItems.find(i => i.id == id);
+                if (item) {
+                    let subtotal = item.price * carrinho[id];
+                    list.innerHTML += `
+                        <div class="cart-item-row">
+                            <div>
+                                <strong>${carrinho[id]}x</strong> ${item.name}
+                                <br><span style="font-size:0.75rem; color:var(--text-muted);">Unidade: R$ ${item.price.toFixed(2).replace('.',',')}</span>
+                            </div>
+                            <strong>R$ ${subtotal.toFixed(2).replace('.',',')}</strong>
+                        </div>
+                    `;
+                }
+            }
+            document.getElementById('cart-total-value').innerText = `R$ ${getValorTotalCarrinho().toFixed(2).replace('.', ',')}`;
+        }
+
+        function checkoutPedido(e) {
+            e.preventDefault();
+            if (Object.keys(carrinho).length === 0) { alert("Adicione itens antes de pedir!"); return; }
+
+            let nome = document.getElementById('orderName').value.trim();
+            let endereco = document.getElementById('orderAddress').value.trim();
+            let referencia = document.getElementById('orderRef').value.trim();
+            let pagamento = document.getElementById('orderPayment').value;
+
+            let texto = `*Novo Pedido - ${appConfig.name}* 🍔\n\n`;
+            texto += `*CLIENTE:* ${nome}\n`;
+            texto += `*ENTREGA:* ${endereco}\n`;
+            texto += `*REFERÊNCIA:* ${referencia}\n`;
+            texto += `*PAGAMENTO:* ${pagamento}\n\n`;
+            texto += `============= *ITENS* =============\n`;
+
+            for (let id in carrinho) {
+                let item = menuItems.find(i => i.id == id);
+                if (item) {
+                    texto += `• *${carrinho[id]}x* ${item.name} (R$ ${(item.price * carrinho[id]).toFixed(2).replace('.',',')})\n`;
+                }
+            }
+            texto += `===================================\n`;
+            texto += `*VALOR TOTAL: R$ ${getValorTotalCarrinho().toFixed(2).replace('.', ',')}*`;
+
+            let linkZap = `https://api.whatsapp.com/send?phone=${appConfig.whatsapp}&text=${encodeURIComponent(texto)}`;
+            
+            carrinho = {};
+            atualizarBarraFixaCarrinho();
+            window.open(linkZap, '_blank');
+            switchView('client');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            if (document.getElementById('loginEmail').value === "admin@gmail.com" && document.getElementById('loginPassword').value === "admin") {
+                isAuthenticated = true;
+                switchView('admin');
+            } else { alert("Acesso negado!"); }
+        }
+        function handleLogout() { isAuthenticated = false; switchView('client'); }
+
+        function renderAdminCategories() {
+            let container = document.getElementById('admin-cat-list');
+            container.innerHTML = '';
+            categories.sort((a,b)=>a.order - b.order).forEach(cat => {
+                container.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #eee;">
+                        <span>[Ord ${cat.order}] <strong>${cat.name}</strong></span>
+                        <div>
+                            <button class="btn-edit" onclick="editCategory(${cat.id})">✏️</button>
+                            <button class="btn-danger" onclick="deleteCategory(${cat.id})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        function saveCategory(e) {
+            e.preventDefault();
+            let id = document.getElementById('catId').value;
+            let name = document.getElementById('catName').value.trim();
+            let order = parseInt(document.getElementById('catOrder').value);
+            if (id) {
+                let idx = categories.findIndex(c => c.id == id);
+                if(idx !== -1) categories[idx] = { id: Number(id), name, order };
+            } else {
+                categories.push({ id: Date.now(), name, order });
+            }
+            document.getElementById('catId').value = '';
+            e.target.reset();
+            renderAdminCategories();
+        }
+        function editCategory(id) {
+            let cat = categories.find(c => c.id === id);
+            if (cat) {
+                document.getElementById('catId').value = cat.id;
+                document.getElementById('catName').value = cat.name;
+                document.getElementById('catOrder').value = cat.order;
+            }
+        }
+        function deleteCategory(id) {
+            if (confirm("Remover esta categoria?")) { categories = categories.filter(c => c.id !== id); renderAdminCategories(); }
+        }
+
+        function renderAdminItems() {
+            let tbody = document.getElementById('admin-item-rows');
+            tbody.innerHTML = '';
+            menuItems.forEach(item => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${item.name}</strong><br><small style='color:gray;'>${item.category}</small></td>
+                        <td>R$ ${item.price.toFixed(2)}</td>
+                        <td>
+                            <button class="btn-edit" onclick="editItem(${item.id})">✏️</button>
+                            <button class="btn-danger" onclick="deleteItem(${item.id})">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            let select = document.getElementById('itemCategory');
+            select.innerHTML = '';
+            categories.forEach(c => select.innerHTML += `<option value="${c.name}">${c.name}</option>`);
+        }
+        function saveItem(e) {
+            e.preventDefault();
+            let id = document.getElementById('itemId').value;
+            let name = document.getElementById('itemName').value.trim();
+            let price = parseFloat(document.getElementById('itemPrice').value);
+            let category = document.getElementById('itemCategory').value;
+            let desc = document.getElementById('itemDesc').value.trim();
+
+            if (id) {
+                let idx = menuItems.findIndex(i => i.id == id);
+                if(idx !== -1) menuItems[idx] = { id: Number(id), name, price, category, desc };
+            } else {
+                menuItems.push({ id: Date.now(), name, price, category, desc });
+            }
+            document.getElementById('itemId').value = '';
+            e.target.reset();
+            renderAdminItems();
+        }
+        function editItem(id) {
+            let item = menuItems.find(i => i.id === id);
+            if (item) {
+                document.getElementById('itemId').value = item.id;
+                document.getElementById('itemName').value = item.name;
+                document.getElementById('itemPrice').value = item.price;
+                document.getElementById('itemCategory').value = item.category;
+                document.getElementById('itemDesc').value = item.desc || '';
+            }
+        }
+        function deleteItem(id) {
+            if (confirm("Remover este item?")) { menuItems = menuItems.filter(i => i.id !== id); renderAdminItems(); }
+        }
+
+        switchView('client');
+    </script>
+</body>
+</html>
